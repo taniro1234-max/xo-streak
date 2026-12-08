@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="XO רצף – איקס־עיגול נגד המחשב, סיבוב אחרי סיבוב עד ההפסד הראשון.">
+  <meta name="theme-color" content="#1e1b4b">
+  <title>XO רצף</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❌</text></svg>">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="app">
+
+    <!-- מסך פתיחה -->
+    <section id="screen-start" class="screen two-col" aria-labelledby="start-title">
+      <div class="panel">
+        <h1 id="start-title" class="logo">XO <span>רצף</span></h1>
+        <p class="tagline">כמה סיבובים תחזיקו מול המחשב?</p>
+        <ul class="rules">
+          <li>אתם <strong class="mark-x">X</strong>, המחשב <strong class="mark-o">O</strong>. אתם פותחים בכל סיבוב.</li>
+          <li>ניצחון = 3 נקודות, תיקו = נקודה אחת.</li>
+          <li>הפסד אחד – והרצף נגמר.</li>
+          <li>בכל סיבוב המחשב משתפר.</li>
+        </ul>
+        <form id="start-form" class="start-form" novalidate>
+          <label for="nickname">כינוי</label>
+          <input id="nickname" name="nickname" type="text" autocomplete="nickname"
+                 minlength="2" maxlength="16" required
+                 placeholder="בין 2 ל-16 תווים" aria-describedby="nickname-error">
+          <p id="nickname-error" class="field-error" role="alert"></p>
+          <button type="submit" class="btn btn-primary">התחילו לשחק</button>
+        </form>
+        <p class="privacy">אנחנו שומרים רק את הכינוי והניקוד. בלי אימייל, בלי מעקב.</p>
+      </div>
+      <div class="panel">
+        <h2>לוח המובילים</h2>
+        <div class="leaderboard" data-leaderboard></div>
+      </div>
+    </section>
+
+    <!-- מסך משחק -->
+    <section id="screen-game" class="screen" aria-labelledby="game-title" hidden>
+      <h2 id="game-title" class="visually-hidden">משחק</h2>
+      <div class="hud">
+        <div class="hud-item"><span class="hud-label">שחקן</span><span id="hud-nickname" class="hud-value"></span></div>
+        <div class="hud-item"><span class="hud-label">סיבוב</span><span id="hud-round" class="hud-value">1</span></div>
+        <div class="hud-item"><span class="hud-label">ניקוד</span><span id="hud-score" class="hud-value">0</span></div>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">תורכם</p>
+      <div id="board" class="board" role="group" aria-label="לוח המשחק">
+        <!-- התאים נוצרים ב-app.js -->
+      </div>
+      <button id="next-round" type="button" class="btn btn-primary" hidden>לסיבוב הבא</button>
+    </section>
+
+    <!-- מסך סיום -->
+    <section id="screen-end" class="screen two-col" aria-labelledby="end-title" hidden>
+      <div class="panel">
+        <h2 id="end-title">הרצף נגמר</h2>
+        <p class="final-score"><span id="final-score">0</span><small>נקודות</small></p>
+        <dl class="summary">
+          <div><dt>הגעתם לסיבוב</dt><dd id="sum-round">1</dd></div>
+          <div><dt>ניצחונות</dt><dd id="sum-wins">0</dd></div>
+          <div><dt>תיקו</dt><dd id="sum-draws">0</dd></div>
+        </dl>
+        <p id="save-message" class="save-message" role="status" aria-live="polite"></p>
+        <div class="actions">
+          <button id="play-again" type="button" class="btn btn-primary">שחקו שוב</button>
+          <button id="to-start" type="button" class="btn btn-secondary">למסך הפתיחה</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>לוח המובילים</h2>
+        <div class="leaderboard" data-leaderboard></div>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>
