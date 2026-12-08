@@ -5,6 +5,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {
   getFirestore, doc, getDoc, setDoc, serverTimestamp, connectFirestoreEmulator,
+  collection, query, orderBy, limit, onSnapshot,
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import {
@@ -31,6 +32,68 @@ const userReady = new Promise((resolve, reject) => {
   signInAnonymously(auth).catch((err) => { stop(); reject(err); });
 });
 userReady.catch((err) => console.warn("Anonymous sign-in failed", err));
+
+// ---------- לוח מובילים (זמן אמת) ----------
+const LEADERBOARD_SIZE = 10;
+const boards = document.querySelectorAll("[data-leaderboard]");
+let leaders = null;   // null = בטעינה
+let leadersError = false;
+let myUid = null;
+
+function renderLeaderboards() {
+  for (const container of boards) {
+    container.replaceChildren();
+    if (leadersError || leaders === null || leaders.length === 0) {
+      const p = document.createElement("p");
+      p.className = "empty";
+      p.textContent = leadersError
+        ? "לא הצלחנו לטעון את לוח המובילים."
+        : leaders === null ? "טוען…" : "עדיין אין תוצאות – היו הראשונים!";
+      container.append(p);
+      continue;
+    }
+    const ol = document.createElement("ol");
+    leaders.forEach((row, i) => {
+      const li = document.createElement("li");
+      if (row.id === myUid) {
+        li.classList.add("me");
+        li.setAttribute("aria-current", "true");
+      }
+      const rank = document.createElement("span");
+      rank.className = "rank";
+      rank.textContent = String(i + 1);
+      const name = document.createElement("span");
+      name.className = "name";
+      name.textContent = row.nickname;
+      const points = document.createElement("span");
+      points.className = "points";
+      points.textContent = String(row.score);
+      li.append(rank, name, points);
+      ol.append(li);
+    });
+    container.append(ol);
+  }
+}
+
+onSnapshot(
+  query(collection(db, "scores"), orderBy("score", "desc"), limit(LEADERBOARD_SIZE)),
+  (snap) => {
+    leadersError = false;
+    leaders = snap.docs.map((d) => ({
+      id: d.id,
+      nickname: String(d.data().nickname ?? ""),
+      score: Number(d.data().score) || 0,
+    }));
+    renderLeaderboards();
+  },
+  (err) => {
+    console.warn("Leaderboard listener failed", err);
+    leadersError = true;
+    renderLeaderboards();
+  },
+);
+userReady.then((user) => { myUid = user.uid; renderLeaderboards(); }, () => {});
+renderLeaderboards();
 
 const AI_DELAY_MS = 450;
 const END_DELAY_MS = 1300;
@@ -198,6 +261,7 @@ els.nextRound.addEventListener("click", () => {
 // ---------- סיום ----------
 function endStreak() {
   els.finalScore.textContent = String(score());
+  $("final-score-unit").textContent = score() === 1 ? "נקודה" : "נקודות";
   els.sumRound.textContent = String(state.round);
   els.sumWins.textContent = String(state.wins);
   els.sumDraws.textContent = String(state.draws);

@@ -250,7 +250,7 @@ input[aria-invalid="true"] { border-color: var(--error); }
 .leaderboard li:nth-child(odd) { background: #f9fafb; }
 .leaderboard li.me { background: #e0e7ff; font-weight: 700; }
 .leaderboard .rank { color: var(--muted); font-weight: 700; text-align: center; }
-.leaderboard .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; text-align: start; }
+.leaderboard .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; text-align: right; }
 .leaderboard .points { font-weight: 700; color: var(--primary); }
 .leaderboard .empty { color: var(--muted); margin: 0; }
 
