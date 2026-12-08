@@ -1,7 +1,36 @@
-// ממשק המשתמש: מסכים, מהלך המשחק.
+// ממשק המשתמש: מסכים, מהלך המשחק, Firebase (Auth אנונימי + Firestore).
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import {
+  getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator,
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc, serverTimestamp, connectFirestoreEmulator,
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
 import {
   HUMAN, AI, createBoard, checkWinner, getResult, chooseMove, pointsFor, validateNickname,
 } from "./game.js";
+
+// ---------- Firebase ----------
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+const db = getFirestore(fbApp);
+
+// פיתוח מקומי בלבד: http://localhost:PORT/?emulator מתחבר לאמולטורים של Firebase.
+const isLocal = ["localhost", "127.0.0.1"].includes(location.hostname);
+if (isLocal && new URLSearchParams(location.search).has("emulator")) {
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+}
+
+/** מבטיח משתמש אנונימי מחובר ומחזיר אותו. */
+const userReady = new Promise((resolve, reject) => {
+  const stop = onAuthStateChanged(auth, (user) => {
+    if (user) { stop(); resolve(user); }
+  });
+  signInAnonymously(auth).catch((err) => { stop(); reject(err); });
+});
+userReady.catch((err) => console.warn("Anonymous sign-in failed", err));
 
 const AI_DELAY_MS = 450;
 const END_DELAY_MS = 1300;
@@ -172,10 +201,44 @@ function endStreak() {
   els.sumRound.textContent = String(state.round);
   els.sumWins.textContent = String(state.wins);
   els.sumDraws.textContent = String(state.draws);
-  els.saveMessage.textContent = "";
-  els.saveMessage.className = "save-message";
   showScreen("end");
   els.playAgain.focus({ preventScroll: true });
+  saveScore();
+}
+
+let saveSeq = 0; // מונע מהודעה של שמירה ישנה לדרוס הודעה חדשה
+
+function setSaveMessage(text, kind = "", seq = saveSeq) {
+  if (seq !== saveSeq) return;
+  els.saveMessage.textContent = text;
+  els.saveMessage.className = "save-message" + (kind ? " " + kind : "");
+}
+
+/** שומר את התוצאה רק אם היא שיא אישי חדש. */
+async function saveScore() {
+  const seq = ++saveSeq;
+  const say = (text, kind) => setSaveMessage(text, kind, seq);
+  const result = { nickname: state.nickname, score: score(), wins: state.wins, draws: state.draws };
+  if (result.score === 0) {
+    say("צברו לפחות נקודה אחת כדי להיכנס ללוח המובילים.");
+    return;
+  }
+  say("שומרים את התוצאה…");
+  try {
+    const user = await userReady;
+    const ref = doc(db, "scores", user.uid);
+    const snap = await getDoc(ref);
+    const prev = snap.exists() ? snap.data().score : null;
+    if (prev !== null && result.score <= prev) {
+      say(`השיא שלכם נשאר ${prev} נקודות.`);
+      return;
+    }
+    await setDoc(ref, { ...result, updatedAt: serverTimestamp() });
+    say(prev === null ? "התוצאה נשמרה בלוח המובילים!" : `שיא חדש! (הקודם: ${prev})`, "success");
+  } catch (err) {
+    console.warn("Saving score failed", err);
+    say("לא הצלחנו לשמור את התוצאה. בדקו את החיבור ונסו שוב.", "error");
+  }
 }
 
 // ---------- מסך פתיחה ----------
