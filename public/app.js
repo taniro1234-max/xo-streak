@@ -226,6 +226,10 @@ function aiTurn() {
   state.locked = false;
   renderBoard();
   setStatus("תורכם");
+  // תא שנלחץ הפך ל-disabled ואיבד פוקוס – מחזירים פוקוס ללוח עבור משתמשי מקלדת.
+  if (document.activeElement === document.body || document.activeElement?.disabled) {
+    cells.find((c) => !c.disabled)?.focus({ preventScroll: true });
+  }
 }
 
 /** בודק אם הסיבוב נגמר ומטפל בתוצאה. מחזיר true אם נגמר. */
