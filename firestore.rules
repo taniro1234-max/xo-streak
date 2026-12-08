@@ -1,0 +1,40 @@
+rules_version = '2';
+
+// XO רצף – כללי אבטחה. ראו PRD.md, סעיף "פרטיות ואבטחה".
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // מסמך תקין: רק חמשת השדות, טיפוסים ותחומים, ניקוד עקבי וזמן שרת.
+    function isValidScore(d) {
+      return d.keys().hasOnly(['nickname', 'score', 'wins', 'draws', 'updatedAt'])
+        && d.keys().hasAll(['nickname', 'score', 'wins', 'draws', 'updatedAt'])
+        && d.nickname is string
+        && d.nickname.size() >= 2
+        && d.nickname.size() <= 16
+        && d.nickname.matches('^[\\p{L}\\p{N} _-]+$')
+        && d.wins is int && d.wins >= 0 && d.wins <= 1000
+        && d.draws is int && d.draws >= 0 && d.draws <= 1000
+        && d.score is int
+        && d.score == d.wins * 3 + d.draws
+        && d.updatedAt == request.time;
+    }
+
+    match /scores/{uid} {
+      allow read: if true;
+      allow create: if isOwner(uid) && isValidScore(request.resource.data);
+      allow update: if isOwner(uid)
+        && isValidScore(request.resource.data)
+        && request.resource.data.score > resource.data.score;
+      allow delete: if false;
+    }
+
+    // כל שאר האוספים חסומים.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
