@@ -111,7 +111,7 @@ export function validateNickname(raw) {
     return { ok: false, error: `הכינוי יכול להכיל עד ${NICKNAME_MAX} תווים` };
   }
   if (!NICKNAME_PATTERN.test(value)) {
-    return { ok: false, error: "מותר להשתמש רק באותיות, ספרות, רווח, _ ו-" + "-" };
+    return { ok: false, error: "מותר להשתמש רק באותיות, ספרות, רווח, קו תחתון (_) ומקף (-)" };
   }
   return { ok: true, value };
 }
